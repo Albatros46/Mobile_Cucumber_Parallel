@@ -36,11 +36,11 @@ public final class CatalogPage extends BasePage {
     }
 
     public String firstProductName() {
-        return textOf(atLeast(names, 1).get(0));
+        return textsOf(names, 1).get(0);
     }
 
     public String firstProductPrice() {
-        return textOf(atLeast(prices, 1).get(0));
+        return textsOf(prices, 1).get(0);
     }
 
     public ProductPage openFirstProduct() {

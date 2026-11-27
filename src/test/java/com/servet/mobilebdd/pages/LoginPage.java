@@ -63,14 +63,6 @@ public final class LoginPage extends BasePage {
         }
     }
 
-    private void type(WebElement field, String text) {
-        WebElement element = visible(field);
-        element.clear();
-        if (!text.isEmpty()) {
-            element.sendKeys(text);
-        }
-    }
-
     // the text goes into a locator string, so quotes would break it
     private static void requireNoQuote(String text) {
         if (text.contains("\"")) {

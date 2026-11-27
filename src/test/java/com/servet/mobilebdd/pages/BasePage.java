@@ -43,8 +43,30 @@ public abstract class BasePage {
         visible(element).click();
     }
 
+    /** getText runs inside the wait, so a re-render cannot stale the element before the read. */
     protected String textOf(WebElement element) {
-        return visible(element).getText();
+        return wait.until(d -> {
+            dismissNotResponding();
+            try {
+                return element.isDisplayed() ? element.getText() : null;
+            } catch (StaleElementReferenceException e) {
+                return null; // retry even if the wait does not ignore this exception
+            }
+        });
+    }
+
+    /** Size and texts are read in one wait, so a re-render cannot stale the list between them. */
+    protected List<String> textsOf(List<WebElement> elements, int atLeast) {
+        return wait.until(d -> {
+            dismissNotResponding();
+            try {
+                List<String> texts = elements.stream().map(WebElement::getText).toList();
+                // the list can shrink while it is read, so the count is checked on what was collected
+                return texts.size() >= atLeast ? texts : null;
+            } catch (StaleElementReferenceException e) {
+                return null; // retry even if the wait does not ignore this exception
+            }
+        });
     }
 
     /** Waits until the list holds at least count elements, then returns it. */
@@ -56,8 +78,27 @@ public abstract class BasePage {
         return elements;
     }
 
+    /** Lookup, clear and typing share one wait, so a re-render before sendKeys is retried. */
+    protected void type(WebElement field, String text) {
+        wait.until(d -> {
+            dismissNotResponding();
+            try {
+                if (!field.isDisplayed()) {
+                    return null;
+                }
+                field.clear();
+                if (!text.isEmpty()) { // empty input means "leave the field blank"
+                    field.sendKeys(text);
+                }
+                return true;
+            } catch (StaleElementReferenceException e) {
+                return null; // retry even if the wait does not ignore this exception
+            }
+        });
+    }
+
     // Android shows an "isn't responding" dialog over any app on a loaded emulator; its Wait button clears it
-    private void dismissNotResponding() {
+    protected void dismissNotResponding() {
         List<WebElement> dialogs = driver.findElements(AppiumBy.id("android:id/aerr_wait"));
         if (!dialogs.isEmpty()) {
             dialogs.get(0).click();

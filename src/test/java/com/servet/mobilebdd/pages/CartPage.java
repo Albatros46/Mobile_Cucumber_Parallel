@@ -2,6 +2,7 @@ package com.servet.mobilebdd.pages;
 
 import java.util.List;
 
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 
@@ -37,15 +38,31 @@ public final class CartPage extends BasePage {
     }
 
     public List<String> productNames() {
-        return atLeast(names, 1).stream().map(WebElement::getText).toList();
+        return textsOf(names, 1);
     }
 
     /** Waits until the cart has one product less, so the next read sees the change. */
     public void removeFirst() {
-        int before = atLeast(names, 1).size();
+        // size is taken inside the wait; a stale list is retried, same as textsOf
+        int before = wait.until(d -> {
+            dismissNotResponding();
+            try {
+                int size = names.size();
+                return size >= 1 ? size : null;
+            } catch (StaleElementReferenceException e) {
+                return null;
+            }
+        });
         tap(atLeast(removeButtons, 1).get(0));
         // reads names directly: productNames() waits for a product, which an emptied cart never has
-        wait.until(d -> names.size() < before);
+        wait.until(d -> {
+            dismissNotResponding();
+            try {
+                return names.size() < before;
+            } catch (StaleElementReferenceException e) {
+                return null;
+            }
+        });
     }
 
     public boolean isEmpty() {
