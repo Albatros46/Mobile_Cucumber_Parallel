@@ -51,6 +51,10 @@ Control run: with the add-to-cart tap removed, the three cart scenarios failed a
 
 CI runs two devices at the same time as a matrix: Android 13 (API 33, google_apis image) and Android 15 (API 35). Each job has one emulator and its own Cucumber report artifact.
 
+### What the second device found
+
+The first CI run was green on Android 13 but red on Android 15: two scenarios failed with `StaleElementReferenceException`. The cart list was read after it had re-rendered, and the password field re-rendered between lookup and typing. Locally the emulator was fast enough to hide this. The fix is in `BasePage`: size, texts and typing now happen inside one wait that retries on a stale element, and a list is only accepted if the texts actually collected still meet the expected count. After the fix both devices are green.
+
 ## Why two CI jobs and not two emulators in one job
 
 Two emulators on one hosted runner compete for KVM, memory, and console ports. One emulator per job is more stable and also shows API-level differences. The pool's thread safety with several devices on one host is proven by the unit tests. Locally, `-Ddevices=a,b` runs scenarios on two devices at once.
